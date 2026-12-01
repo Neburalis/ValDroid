@@ -22,6 +22,12 @@ def gitBuildId = { ->
     }
 }()
 
+// Fork preview upgrades the locally signed native test APK without replacing upstream ValDroid.
+def nativePreview = providers.gradleProperty('nativePreview').orNull == 'true'
+if (nativePreview && rootProject.findProject(':unity') == null) {
+    throw new GradleException('nativePreview requires the prepared Unity module (-PnativeEngine=true)')
+}
+
 android {
     namespace 'com.valdroid'
     compileSdk 35
@@ -33,7 +39,7 @@ android {
         applicationId "com.valdroid"
         minSdk = 30
         targetSdk = 35
-        versionCode 16
+        versionCode (nativePreview ? 17 : 16)
         versionName "0.2.1"
         // JavaSteam + protobuf + kotlin push us past the 64K method limit. minSdk 30 has
         // native multidex, but the build still needs this flag to split the dex.
@@ -73,6 +79,10 @@ android {
             // Test-cycle convenience: debug-signed release so adb install -r replaces the
             // debug build without wiping app data. Real distribution re-signs anyway.
             signingConfig signingConfigs.debug
+            if (nativePreview) {
+                applicationIdSuffix '.nativeunity'
+                versionNameSuffix '-native-preview.1'
+            }
         }
         debug {
             jniDebuggable true
